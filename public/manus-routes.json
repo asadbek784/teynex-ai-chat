@@ -1,0 +1,148 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "title": "Chat"
+    },
+    {
+      "path": "/chat",
+      "title": "Chat"
+    },
+    {
+      "path": "/chat/:id",
+      "title": "Conversation"
+    },
+    {
+      "path": "/projects",
+      "title": "Projects"
+    },
+    {
+      "path": "/projects/:id",
+      "title": "Project"
+    },
+    {
+      "path": "/design",
+      "title": "Design"
+    },
+    {
+      "path": "/files",
+      "title": "Files"
+    },
+    {
+      "path": "/skills",
+      "title": "Skills"
+    },
+    {
+      "path": "/connections",
+      "title": "Connections"
+    },
+    {
+      "path": "/usage",
+      "title": "Usage"
+    },
+    {
+      "path": "/help",
+      "title": "Help"
+    },
+    {
+      "path": "/settings",
+      "title": "Settings"
+    },
+    {
+      "path": "/settings/:section",
+      "title": "Settings"
+    },
+    {
+      "path": "/admin",
+      "title": "Admin"
+    },
+    {
+      "path": "/admin/models",
+      "title": "Models"
+    },
+    {
+      "path": "/admin/models/:model",
+      "title": "Model"
+    },
+    {
+      "path": "/admin/providers",
+      "title": "Providers"
+    },
+    {
+      "path": "/admin/mcp",
+      "title": "MCP"
+    },
+    {
+      "path": "/admin/skills",
+      "title": "Skills"
+    },
+    {
+      "path": "/admin/usage",
+      "title": "Usage"
+    },
+    {
+      "path": "/admin/users",
+      "title": "Users"
+    },
+    {
+      "path": "/admin/design",
+      "title": "Admin design"
+    },
+    {
+      "path": "/admin/web-search",
+      "title": "Web search"
+    },
+    {
+      "path": "/admin/system",
+      "title": "System"
+    },
+    {
+      "path": "/admin/logs",
+      "title": "Logs"
+    },
+    {
+      "path": "/admin/settings",
+      "title": "Admin settings"
+    },
+    {
+      "path": "/admin/settings/:section",
+      "title": "Admin settings"
+    },
+    {
+      "path": "/admin/components",
+      "title": "Components"
+    },
+    {
+      "path": "/login",
+      "title": "Sign in"
+    },
+    {
+      "path": "/register",
+      "title": "Register"
+    },
+    {
+      "path": "/forgot-password",
+      "title": "Forgot password"
+    },
+    {
+      "path": "/reset-password",
+      "title": "Reset password"
+    },
+    {
+      "path": "/403",
+      "title": "Forbidden"
+    },
+    {
+      "path": "/500",
+      "title": "Server error"
+    },
+    {
+      "path": "/network-error",
+      "title": "Network error"
+    },
+    {
+      "path": "/api-error",
+      "title": "API error"
+    }
+  ]
+}
