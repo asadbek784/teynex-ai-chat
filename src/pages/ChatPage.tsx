@@ -206,18 +206,19 @@ export default function ChatPage() {
   }, [selectedModel, updateConversation, mcpServers, skills]);
 
   const onSubmit = (s: ComposerSubmit) => {
+    const { projectId = null, ...request } = s;
     let cid = id;
     const userMsg: Message = { id: crypto.randomUUID(), role: "user", content: s.text, attachments: s.attachments, createdAt: new Date().toISOString() };
     if (!cid || !convo) {
       cid = crypto.randomUUID().slice(0, 8);
-      upsertConversation({ id: cid, title: s.text.slice(0, 48) || "New conversation", model: selectedModel, updatedAt: new Date().toISOString(), messages: [userMsg] });
+      upsertConversation({ id: cid, title: s.text.slice(0, 48) || "New conversation", model: selectedModel, projectId, updatedAt: new Date().toISOString(), messages: [userMsg] });
       navigate(`/chat/${cid}`);
     } else {
-      updateConversation(cid, (c) => ({ messages: [...c.messages, userMsg] }));
+      updateConversation(cid, (c) => ({ projectId, messages: [...c.messages, userMsg] }));
     }
     if (params.get("tool")) setParams({});
     setAtBottom(true);
-    runStream(cid, s.text, { ...s, context: convo?.messages ?? [] });
+    runStream(cid, s.text, { ...request, context: convo?.messages ?? [] });
   };
 
   /** Regenerates an answer, keeping the previous one as a version (like ChatGPT's ‹ 1 / 2 ›). */
@@ -315,7 +316,7 @@ export default function ChatPage() {
             // Phones: greeting fills the space, suggestions + input sit at the bottom (thumb reach).
             // Desktop: everything centred, input above the suggestions.
             <div className="scroll-thin flex min-h-0 flex-1 flex-col overflow-y-auto px-3 md:items-center md:justify-center md:px-4 md:pb-6">
-              <div className="mx-auto flex w-full max-w-2xl flex-1 animate-slide-up flex-col md:flex-none">
+              <div className="mx-auto flex w-full max-w-3xl flex-1 animate-slide-up flex-col md:flex-none">
                 <div className="flex flex-1 flex-col items-center justify-center px-2 py-8 text-center md:mb-8 md:flex-none md:py-0">
                   <TeynexMark className="mb-4 size-9 md:mb-5 md:size-10" />
                   <h1 className="text-balance text-[26px] font-semibold leading-tight tracking-[-0.02em] md:text-[30px]">{greeting()}, {CURRENT_USER.name.split(" ")[0]}</h1>
@@ -325,7 +326,7 @@ export default function ChatPage() {
                   <div className="mb-3 rounded-lg border border-dashed px-3 py-2 text-center text-xs text-muted-foreground">This conversation no longer exists. Start a new one below.</div>
                 )}
                 <div className="order-last pb-[max(0.75rem,env(safe-area-inset-bottom))] md:order-none md:pb-0">
-                  <ChatComposer onSubmit={onSubmit} streaming={streaming} autoFocus initialTools={initialTools} />
+                  <ChatComposer onSubmit={onSubmit} streaming={streaming} autoFocus initialTools={initialTools} initialProjectId={null} />
                 </div>
                 <div className="mb-2.5 grid grid-cols-2 gap-2 md:mb-0 md:mt-5 md:grid-cols-4">
                   {QUICK.map((q) => (
@@ -361,7 +362,7 @@ export default function ChatPage() {
                   <button onClick={() => scrollToBottom()} aria-label="Scroll to bottom" className="absolute -top-12 left-1/2 flex size-8 -translate-x-1/2 animate-fade-in items-center justify-center rounded-full border bg-background shadow-[0_4px_16px_-4px_rgba(0,0,0,.15)] transition-colors hover:bg-muted"><ArrowDown className="size-4" /></button>
                 )}
                 <div className="mx-auto max-w-3xl">
-                  <ChatComposer onSubmit={onSubmit} onStop={() => abortRef.current?.abort()} streaming={streaming} onEditLast={editLast} />
+                  <ChatComposer onSubmit={onSubmit} onStop={() => abortRef.current?.abort()} streaming={streaming} onEditLast={editLast} placeholder="Message TEYNEX" initialProjectId={convo?.projectId ?? null} />
                   <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground sm:block">
                     {connected ? "TEYNEX can make mistakes. Verify important information." : (
                       <>Demo answers · <button onClick={() => navigate("/settings/providers")} className="font-medium text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground">Connect OpenRouter</button> for real models</>

@@ -15,6 +15,7 @@ import { AdminLayout, AdminFallback } from "@/components/admin/AdminLayout";
 
 // Lazy-loaded heavy areas: Design editor and admin (charts, tables, advanced dialogs)
 const DesignPage = lazy(() => import("@/pages/DesignPage"));
+const CodePage = lazy(() => import("@/pages/CodePage"));
 const analytics = () => import("@/pages/admin/AdminAnalytics");
 const modelsMod = () => import("@/pages/admin/AdminModels");
 const config = () => import("@/pages/admin/AdminConfig");
@@ -65,6 +66,7 @@ export default function App() {
             <Route element={<AppShell />}>
               <Route path="/chat" element={<ChatPage />} />
               <Route path="/chat/:id" element={<ChatPage />} />
+              <Route path="/code" element={<S><CodePage /></S>} />
               <Route path="/projects" element={<ProjectsPage />} />
               <Route path="/projects/:id" element={<ProjectDetailPage />} />
               <Route path="/design" element={<Suspense fallback={<DesignFallback />}><DesignPage /></Suspense>} />

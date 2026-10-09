@@ -15,7 +15,7 @@ export function MobileMenuButton() {
 }
 
 const TITLES: Record<string, string> = {
-  projects: "Projects", files: "Files", skills: "Skills", connections: "Connections", usage: "Usage", settings: "Settings", help: "Help",
+  code: "Code", projects: "Projects", files: "Files", skills: "Skills", connections: "Connections", usage: "Usage", settings: "Settings", help: "Help",
 };
 
 /**
@@ -52,7 +52,7 @@ export function AppShell() {
   const isMobile = useIsMobile();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const ownHeader = pathname.startsWith("/chat") || pathname.startsWith("/design");
+  const ownHeader = pathname.startsWith("/chat") || pathname.startsWith("/design") || pathname === "/code";
   const section = pathname.split("/")[1] || "chat";
   const swipe = useSwipeToOpen(() => setMobileNavOpen(true), isMobile && !mobileNavOpen);
 

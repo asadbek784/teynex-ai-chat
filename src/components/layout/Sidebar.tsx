@@ -196,8 +196,8 @@ export function Sidebar({ mobile, onNavigate }: { mobile?: boolean; onNavigate?:
   const mcpFailing = mcpServers.some((m) => m.enabled && m.status === "error");
   const go = (path: string) => { navigate(path); onNavigate?.(); };
   const location = useLocation();
-  const codeWorkspace = location.pathname === "/chat" && new URLSearchParams(location.search).get("tool") === "code";
-  const chatWorkspace = (location.pathname === "/chat" || location.pathname.startsWith("/chat/")) && !codeWorkspace;
+  const codeWorkspace = location.pathname === "/code";
+  const chatWorkspace = location.pathname === "/chat" || location.pathname.startsWith("/chat/");
 
   return (
     <aside className={cn("flex h-full flex-col bg-subtle", !mobile && "border-r", collapsed ? "w-[56px] items-center" : mobile ? "w-full" : "w-[264px]")} aria-label="Primary">
@@ -234,7 +234,7 @@ export function Sidebar({ mobile, onNavigate }: { mobile?: boolean; onNavigate?:
       <nav className={cn("w-full space-y-0.5 px-2 pt-1", collapsed && "flex flex-col items-center px-0")} aria-label="Workspace">
         {!collapsed && <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/65">Workspace</p>}
         <NavItem to="/chat" icon={<MessageSquare />} label="Chat" collapsed={collapsed} onClick={onNavigate} activeOverride={chatWorkspace} />
-        <NavItem to="/chat?tool=code" icon={<Code2 />} label="Code" collapsed={collapsed} onClick={onNavigate} activeOverride={codeWorkspace} />
+        <NavItem to="/code" icon={<Code2 />} label="Code" collapsed={collapsed} onClick={onNavigate} activeOverride={codeWorkspace} />
         <NavItem to="/projects" icon={<FolderKanban />} label="Projects" collapsed={collapsed} onClick={onNavigate} shortcut={<Count n={projects.length} />} />
         <NavItem to="/design" icon={<Palette />} label="Design" collapsed={collapsed} onClick={onNavigate} />
         <NavItem to="/files" icon={<Files />} label="Files" collapsed={collapsed} onClick={onNavigate} shortcut={<Count n={files.length} />} />

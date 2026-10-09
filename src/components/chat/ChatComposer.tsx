@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowUp, BarChart3, Blocks, Camera, Image as ImageIcon, Brain, ChevronRight, Code2, FileText, FolderOpen, Globe, ImagePlus, LayoutGrid, Mic, Paperclip, PenTool, Plug, Plus,
+  ArrowUp, BarChart3, Blocks, Camera, Image as ImageIcon, Brain, ChevronDown, ChevronRight, Code2, FileText, FolderKanban, FolderOpen, Globe, ImagePlus, LayoutGrid, MessageSquare, Mic, Paperclip, PenTool, Plug, Plus,
   Settings2, Square, Upload, X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -34,10 +34,10 @@ export type ToolId = (typeof TOOLS)[number]["id"];
 const PRIMARY_TOOLS = TOOLS.filter((t) => t.id === "web" || t.id === "reason" || t.id === "image");
 const MORE_TOOLS = TOOLS.filter((t) => t.id === "code" || t.id === "data");
 export type ToolState = Partial<Record<ToolId, boolean>>;
-const SLASH: Record<ToolId, string> = { web: "search", reason: "think", image: "image", code: "code", data: "data" };
 
 export interface ComposerSubmit {
   text: string; attachments: Attachment[];
+  projectId?: string | null;
   /** One-off model for this message (long-press Send on phones). */
   model?: ModelId;
   webSearch: boolean; reasoning: boolean; imageGen: boolean; codeMode: boolean; dataAnalysis: boolean;
@@ -88,14 +88,15 @@ function SheetSwitch({ icon, label, hint, checked, onChange }: { icon: React.Rea
   );
 }
 
-export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Ask anything — type / for tools", autoFocus, initialTools, onEditLast }: {
-  onSubmit: (s: ComposerSubmit) => void; onStop?: () => void; streaming?: boolean; placeholder?: string; autoFocus?: boolean; initialTools?: ToolState;
+export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Give TEYNEX a task to work on", autoFocus, initialTools, initialProjectId, onEditLast }: {
+  onSubmit: (s: ComposerSubmit) => void; onStop?: () => void; streaming?: boolean; placeholder?: string; autoFocus?: boolean; initialTools?: ToolState; initialProjectId?: string | null;
   /** ↑ in an empty input: edit the previous message. */
   onEditLast?: () => void;
 }) {
   const navigate = useNavigate();
   const { projects, mcpServers, skills, selectedModel } = useStore();
   const [text, setText] = useState("");
+  const [projectId, setProjectId] = useState<string | null>(initialProjectId ?? null);
   const [mcp, setMcp] = useState<string[]>([]);
   const [connectOpen, setConnectOpen] = useState(false);
   const [skillSel, setSkillSel] = useState<string[]>([]);
@@ -121,17 +122,19 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Ask a
   const isMobile = useIsMobile();
   const [sheet, setSheet] = useState(false);
   const cameraInput = useRef<HTMLInputElement>(null);
-  const [slashIndex, setSlashIndex] = useState(0);
+  const [suggestionIndex, setSuggestionIndex] = useState(0);
   const fileInput = useRef<HTMLInputElement>(null);
   const imgInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => { if (initialTools) setTools(initialTools); }, [JSON.stringify(initialTools)]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setProjectId(initialProjectId ?? null); }, [initialProjectId]);
   useEffect(() => {
     const el = ta.current; if (!el) return;
-    el.style.height = "0px"; el.style.height = Math.min(el.scrollHeight, 208) + "px";
+    el.style.height = "0px"; el.style.height = Math.min(el.scrollHeight, 88) + "px";
   }, [text]);
 
   const active = TOOLS.filter((t) => tools[t.id]);
+  const selectedProject = projects.find((p) => p.id === projectId);
   const toggle = (id: ToolId) => setTools((p) => ({ ...p, [id]: !p[id] }));
   const availableMcp = mcpServers.filter((m) => m.enabled && m.status === "connected");
   const activeMcp = availableMcp.filter((m) => mcp.includes(m.id));
@@ -158,12 +161,30 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Ask a
     });
   };
 
-  // "/" at the start opens the tool list (ChatGPT / Gemini style).
-  const slash = /^\/(\w*)$/.exec(text);
-  const slashItems = slash ? TOOLS.filter((t) => [t.id, t.label, SLASH[t.id]].some((k) => k.toLowerCase().includes(slash[1].toLowerCase()))) : [];
-  const slashOpen = !!slash && slashItems.length > 0;
-  useEffect(() => setSlashIndex(0), [slash?.[1]]);
-  const pickSlash = (id: ToolId) => { setTools((p) => ({ ...p, [id]: true })); setText(""); ta.current?.focus(); };
+  // / opens enabled skills; @ opens connected MCP servers.
+  const skillTrigger = /(?:^|\s)\/([\w-]*)$/.exec(text);
+  const mcpTrigger = /(?:^|\s)@([\w ._-]*)$/.exec(text);
+  const mentionKind = skillTrigger ? "skill" : mcpTrigger ? "mcp" : null;
+  const mentionQuery = skillTrigger?.[1] ?? mcpTrigger?.[1] ?? "";
+  const suggestions = mentionKind === "skill"
+    ? enabledSkills.filter((k) => `${k.name} ${k.slug} ${k.category} ${k.description}`.toLowerCase().includes(mentionQuery.toLowerCase()))
+        .map((k) => ({ id: k.id, name: k.name, detail: `${k.category} · ${k.description}` }))
+    : mentionKind === "mcp"
+      ? availableMcp.filter((m) => `${m.name} ${m.vendor} ${m.description}`.toLowerCase().includes(mentionQuery.toLowerCase()))
+          .map((m) => ({ id: m.id, name: m.name, detail: `${m.vendor} · ${m.tools.filter((t) => t.enabled).length} tools` }))
+      : [];
+  const suggestionsOpen = mentionKind !== null;
+  useEffect(() => setSuggestionIndex(0), [mentionKind, mentionQuery]);
+  const pickSuggestion = (id: string) => {
+    if (mentionKind === "skill") {
+      setSkillSel((items) => items.includes(id) ? items : [...items, id]);
+      setText((value) => value.replace(/(^|\s)\/[\w-]*$/, "$1"));
+    } else if (mentionKind === "mcp") {
+      setMcp((items) => items.includes(id) ? items : [...items, id]);
+      setText((value) => value.replace(/(^|\s)@[\w ._-]*$/, "$1"));
+    }
+    requestAnimationFrame(() => ta.current?.focus());
+  };
 
   const addPasted = (content: string) =>
     setAtts((a) => [...a, { id: crypto.randomUUID(), name: "Pasted text", size: content.length, type: "doc", text: content, progress: 100 }]);
@@ -182,6 +203,7 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Ask a
     haptic();
     onSubmit({
       model,
+      projectId,
       text: text.trim(), attachments: atts.map(({ progress: _p, ctrl: _c, ...a }) => a),
       webSearch: !!tools.web, reasoning: !!tools.reason, imageGen: !!tools.image, codeMode: !!tools.code, dataAnalysis: !!tools.data,
       mcpServers: mcp,
@@ -192,11 +214,15 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Ask a
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.shiftKey && e.key.toLowerCase() === "v") { plainPaste.current = true; setTimeout(() => (plainPaste.current = false), 500); return; }
-    if (slashOpen) {
-      if (e.key === "ArrowDown") { e.preventDefault(); setSlashIndex((i) => (i + 1) % slashItems.length); return; }
-      if (e.key === "ArrowUp") { e.preventDefault(); setSlashIndex((i) => (i - 1 + slashItems.length) % slashItems.length); return; }
-      if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); pickSlash(slashItems[Math.min(slashIndex, slashItems.length - 1)].id); return; }
-      if (e.key === "Escape") { e.preventDefault(); setText(""); return; }
+    if (suggestionsOpen) {
+      if (suggestions.length && e.key === "ArrowDown") { e.preventDefault(); setSuggestionIndex((i) => (i + 1) % suggestions.length); return; }
+      if (suggestions.length && e.key === "ArrowUp") { e.preventDefault(); setSuggestionIndex((i) => (i - 1 + suggestions.length) % suggestions.length); return; }
+      if (suggestions.length && (e.key === "Enter" || e.key === "Tab")) { e.preventDefault(); pickSuggestion(suggestions[suggestionIndex]?.id ?? suggestions[0].id); return; }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setText((value) => value.replace(mentionKind === "skill" ? /(^|\s)\/[\w-]*$/ : /(^|\s)@[\w ._-]*$/, "$1"));
+        return;
+      }
     }
     if (e.key === "Escape" && streaming) { e.preventDefault(); onStop?.(); return; }
     if (e.key === "ArrowUp" && !text && !atts.length && onEditLast && !mod && !e.shiftKey) { e.preventDefault(); onEditLast(); return; }
@@ -225,18 +251,21 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Ask a
         dragging && "border-accent",
       )}
     >
-      {slashOpen && (
-        <div id="tx-slash-menu" role="listbox" aria-label="Tools"
-          className="absolute bottom-full left-0 z-30 mb-2 w-72 animate-scale-in overflow-hidden rounded-xl border bg-popover p-1 shadow-[0_12px_40px_-12px_rgba(0,0,0,.25)]">
-          <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-medium text-muted-foreground">Tools</p>
-          {slashItems.map((t, i) => (
-            <button key={t.id} role="option" aria-selected={i === slashIndex} onMouseEnter={() => setSlashIndex(i)} onMouseDown={(e) => { e.preventDefault(); pickSlash(t.id); }}
-              className={cn("flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px]", i === slashIndex && "bg-muted")}>
-              <t.icon className="size-4 shrink-0 text-muted-foreground" />
-              <span className="flex min-w-0 flex-col leading-tight"><span className="truncate">{t.label}</span><span className="truncate text-[11px] text-muted-foreground">{t.hint}</span></span>
-              <span className="ml-auto font-mono text-[11px] text-muted-foreground">/{SLASH[t.id]}</span>
+      {suggestionsOpen && (
+        <div id="tx-mention-menu" role="listbox" aria-label={mentionKind === "skill" ? "Skills" : "Connected MCP servers"}
+          className="absolute bottom-full left-3 z-30 mb-2 max-h-72 w-80 max-w-[calc(100vw-24px)] animate-scale-in overflow-y-auto rounded-xl border bg-popover p-1 shadow-[0_12px_40px_-12px_rgba(0,0,0,.25)]">
+          <div className="flex h-8 items-center justify-between px-2.5">
+            <p className="text-[11px] font-medium text-muted-foreground">{mentionKind === "skill" ? "Skills" : "Connected MCP servers"}</p>
+            {mentionQuery && <span className="text-[10px] text-muted-foreground">{suggestions.length} found</span>}
+          </div>
+          {suggestions.length ? suggestions.map((item, i) => (
+            <button key={item.id} role="option" aria-selected={i === suggestionIndex} onMouseEnter={() => setSuggestionIndex(i)} onMouseDown={(e) => { e.preventDefault(); pickSuggestion(item.id); }}
+              className={cn("flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left", i === suggestionIndex && "bg-muted")}>
+              {mentionKind === "skill" ? <Blocks className="size-4 shrink-0 text-muted-foreground" /> : <Plug className="size-4 shrink-0 text-muted-foreground" />}
+              <span className="flex min-w-0 flex-1 flex-col leading-tight"><span className="truncate text-[13px]">{item.name}</span><span className="truncate text-[10px] text-muted-foreground">{item.detail}</span></span>
+              {i === suggestionIndex && <kbd className="shrink-0 rounded border px-1 text-[10px] text-muted-foreground">↵</kbd>}
             </button>
-          ))}
+          )) : <p className="px-2.5 py-3 text-xs text-muted-foreground">{mentionKind === "skill" ? (enabledSkills.length ? "No matching skills." : "No enabled skills yet. Add skills from the Skills menu.") : (availableMcp.length ? "No matching MCP servers." : "No connected MCP servers yet. Add one from Connections.")}</p>}
         </div>
       )}
       {dragging && (
@@ -244,6 +273,37 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Ask a
           <Upload className="size-4" /> Drop files to attach
         </div>
       )}
+
+      <div className="flex items-center justify-between gap-2 px-3 pt-2.5">
+        <div className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground">
+          <MessageSquare className="size-3.5" /> Chat
+        </div>
+        <Dropdown>
+          <DropdownTrigger asChild>
+            <button aria-label="Choose project" className="inline-flex h-7 max-w-[65%] items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted">
+              {selectedProject
+                ? <span className="size-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: selectedProject.color }} />
+                : <FolderKanban className="size-3.5 shrink-0" />}
+              <span className="truncate">{selectedProject?.name ?? "Choose project"}</span>
+              <ChevronDown className="size-3.5 shrink-0 opacity-60" />
+            </button>
+          </DropdownTrigger>
+          <DropdownContent align="end" side="bottom" className="w-60">
+            <DropdownItem onSelect={() => setProjectId(null)}><FolderOpen />No project</DropdownItem>
+            <DropdownSeparator />
+            {projects.length === 0 && <DropdownItem disabled><FolderKanban />No projects yet</DropdownItem>}
+            {projects.map((p) => (
+              <DropdownItem key={p.id} onSelect={() => setProjectId(p.id)}>
+                <span className="!size-2.5 shrink-0 rounded-sm" style={{ background: p.color }} />
+                <span className="truncate">{p.name}</span>
+                <span className="ml-auto text-[11px] text-muted-foreground">{p.chats}</span>
+              </DropdownItem>
+            ))}
+            <DropdownSeparator />
+            <DropdownItem onSelect={() => navigate("/projects")}><FolderKanban />Manage projects</DropdownItem>
+          </DropdownContent>
+        </Dropdown>
+      </div>
 
       {(atts.length > 0 || active.length > 0 || activeMcp.length > 0 || activeSkills.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5 px-3 pt-3">
@@ -273,10 +333,10 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Ask a
 
         <textarea
           ref={ta} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
-          onPaste={onPaste} aria-autocomplete="list" aria-expanded={slashOpen} aria-controls={slashOpen ? "tx-slash-menu" : undefined}
+          onPaste={onPaste} aria-autocomplete="list" aria-expanded={suggestionsOpen} aria-controls={suggestionsOpen ? "tx-mention-menu" : undefined}
           rows={1} autoFocus={autoFocus && !isMobile} aria-label="Message TEYNEX" enterKeyHint={isMobile ? "enter" : "send"}
-          placeholder={active.length === 1 ? PLACEHOLDER[active[0].id] : isMobile ? "Ask anything" : placeholder}
-          className="block max-h-[168px] min-h-[52px] w-full resize-none bg-transparent px-4 pb-1 pt-3.5 text-base leading-relaxed outline-none md:max-h-[208px] md:min-h-[54px] md:pt-4 md:text-[15px] placeholder:text-muted-foreground focus-visible:outline-none"
+          placeholder={active.length === 1 ? PLACEHOLDER[active[0].id] : placeholder}
+          className="block max-h-[88px] min-h-[44px] w-full resize-none bg-transparent px-4 pb-1 pt-2.5 text-base leading-relaxed outline-none md:max-h-[88px] md:min-h-[44px] md:pt-2.5 md:text-[15px] placeholder:text-muted-foreground focus-visible:outline-none"
         />
 
       <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-0.5">
