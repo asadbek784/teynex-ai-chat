@@ -130,7 +130,7 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Give 
   useEffect(() => { setProjectId(initialProjectId ?? null); }, [initialProjectId]);
   useEffect(() => {
     const el = ta.current; if (!el) return;
-    el.style.height = "0px"; el.style.height = Math.min(el.scrollHeight, 88) + "px";
+    el.style.height = "0px"; el.style.height = Math.min(el.scrollHeight, 64) + "px";
   }, [text]);
 
   const active = TOOLS.filter((t) => tools[t.id]);
@@ -336,7 +336,7 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Give 
           onPaste={onPaste} aria-autocomplete="list" aria-expanded={suggestionsOpen} aria-controls={suggestionsOpen ? "tx-mention-menu" : undefined}
           rows={1} autoFocus={autoFocus && !isMobile} aria-label="Message TEYNEX" enterKeyHint={isMobile ? "enter" : "send"}
           placeholder={active.length === 1 ? PLACEHOLDER[active[0].id] : placeholder}
-          className="block max-h-[88px] min-h-[44px] w-full resize-none bg-transparent px-4 pb-1 pt-2.5 text-base leading-relaxed outline-none md:max-h-[88px] md:min-h-[44px] md:pt-2.5 md:text-[15px] placeholder:text-muted-foreground focus-visible:outline-none"
+          className="block max-h-[64px] min-h-[44px] w-full resize-none bg-transparent px-4 pb-1 pt-2.5 text-base leading-relaxed outline-none md:max-h-[64px] md:min-h-[44px] md:pt-2.5 md:text-[15px] placeholder:text-muted-foreground focus-visible:outline-none"
         />
 
       <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-0.5">
