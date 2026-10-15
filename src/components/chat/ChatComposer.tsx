@@ -130,7 +130,7 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Give 
   useEffect(() => { setProjectId(initialProjectId ?? null); }, [initialProjectId]);
   useEffect(() => {
     const el = ta.current; if (!el) return;
-    el.style.height = "0px"; el.style.height = Math.min(el.scrollHeight, 64) + "px";
+    el.style.height = "0px"; el.style.height = Math.min(el.scrollHeight, 60) + "px";
   }, [text]);
 
   const active = TOOLS.filter((t) => tools[t.id]);
@@ -241,7 +241,38 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Give 
   };
 
   return (
-    <div
+    <>
+      <div className="mb-2 flex h-8 items-center justify-between gap-2 px-3">
+        <div className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border/60 bg-card/60 px-2.5 text-xs font-medium text-muted-foreground">
+          <MessageSquare className="size-3.5" /> Chat
+        </div>
+        <Dropdown>
+          <DropdownTrigger asChild>
+            <button aria-label="Choose project" className="inline-flex h-7 max-w-[65%] items-center gap-1.5 rounded-lg border border-border/60 bg-card/60 px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted">
+              {selectedProject
+                ? <span className="size-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: selectedProject.color }} />
+                : <FolderKanban className="size-3.5 shrink-0" />}
+              <span className="truncate">{selectedProject?.name ?? "Choose project"}</span>
+              <ChevronDown className="size-3.5 shrink-0 opacity-60" />
+            </button>
+          </DropdownTrigger>
+          <DropdownContent align="end" side="bottom" className="w-60">
+            <DropdownItem onSelect={() => setProjectId(null)}><FolderOpen />No project</DropdownItem>
+            <DropdownSeparator />
+            {projects.length === 0 && <DropdownItem disabled><FolderKanban />No projects yet</DropdownItem>}
+            {projects.map((p) => (
+              <DropdownItem key={p.id} onSelect={() => setProjectId(p.id)}>
+                <span className="!size-2.5 shrink-0 rounded-sm" style={{ background: p.color }} />
+                <span className="truncate">{p.name}</span>
+                <span className="ml-auto text-[11px] text-muted-foreground">{p.chats}</span>
+              </DropdownItem>
+            ))}
+            <DropdownSeparator />
+            <DropdownItem onSelect={() => navigate("/projects")}><FolderKanban />Manage projects</DropdownItem>
+          </DropdownContent>
+        </Dropdown>
+      </div>
+      <div
       onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
       onDrop={(e) => { e.preventDefault(); setDragging(false); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); }}
@@ -274,37 +305,6 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Give 
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 px-3 pt-2.5">
-        <div className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground">
-          <MessageSquare className="size-3.5" /> Chat
-        </div>
-        <Dropdown>
-          <DropdownTrigger asChild>
-            <button aria-label="Choose project" className="inline-flex h-7 max-w-[65%] items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground data-[state=open]:bg-muted">
-              {selectedProject
-                ? <span className="size-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: selectedProject.color }} />
-                : <FolderKanban className="size-3.5 shrink-0" />}
-              <span className="truncate">{selectedProject?.name ?? "Choose project"}</span>
-              <ChevronDown className="size-3.5 shrink-0 opacity-60" />
-            </button>
-          </DropdownTrigger>
-          <DropdownContent align="end" side="bottom" className="w-60">
-            <DropdownItem onSelect={() => setProjectId(null)}><FolderOpen />No project</DropdownItem>
-            <DropdownSeparator />
-            {projects.length === 0 && <DropdownItem disabled><FolderKanban />No projects yet</DropdownItem>}
-            {projects.map((p) => (
-              <DropdownItem key={p.id} onSelect={() => setProjectId(p.id)}>
-                <span className="!size-2.5 shrink-0 rounded-sm" style={{ background: p.color }} />
-                <span className="truncate">{p.name}</span>
-                <span className="ml-auto text-[11px] text-muted-foreground">{p.chats}</span>
-              </DropdownItem>
-            ))}
-            <DropdownSeparator />
-            <DropdownItem onSelect={() => navigate("/projects")}><FolderKanban />Manage projects</DropdownItem>
-          </DropdownContent>
-        </Dropdown>
-      </div>
-
       {(atts.length > 0 || active.length > 0 || activeMcp.length > 0 || activeSkills.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5 px-3 pt-3">
           {activeSkills.map((k) => (
@@ -336,7 +336,7 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Give 
           onPaste={onPaste} aria-autocomplete="list" aria-expanded={suggestionsOpen} aria-controls={suggestionsOpen ? "tx-mention-menu" : undefined}
           rows={1} autoFocus={autoFocus && !isMobile} aria-label="Message TEYNEX" enterKeyHint={isMobile ? "enter" : "send"}
           placeholder={active.length === 1 ? PLACEHOLDER[active[0].id] : placeholder}
-          className="block max-h-[64px] min-h-[44px] w-full resize-none bg-transparent px-4 pb-1 pt-2.5 text-base leading-relaxed outline-none md:max-h-[64px] md:min-h-[44px] md:pt-2.5 md:text-[15px] placeholder:text-muted-foreground focus-visible:outline-none"
+          className="block max-h-[60px] min-h-[40px] w-full resize-none overflow-y-auto bg-transparent px-4 pb-1 pt-2 text-base leading-6 outline-none md:max-h-[60px] md:min-h-[40px] md:pt-2 md:text-[15px] placeholder:text-muted-foreground focus-visible:outline-none"
         />
 
       <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-0.5">
@@ -521,5 +521,6 @@ export function ChatComposer({ onSubmit, onStop, streaming, placeholder = "Give 
         </div>
       </div>
     </div>
+    </>
   );
 }
